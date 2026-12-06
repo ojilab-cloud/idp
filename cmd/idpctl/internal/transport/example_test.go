@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OJILab-dev/idp/cmd/idpctl/internal/testpki"
-	"github.com/OJILab-dev/idp/cmd/idpctl/internal/transport"
+	"github.com/ojilab-cloud/idp/cmd/idpctl/internal/testpki"
+	"github.com/ojilab-cloud/idp/cmd/idpctl/internal/transport"
 )
 
 // ExampleParsePrivateKey reads the admin key PEM and rejects a key type the

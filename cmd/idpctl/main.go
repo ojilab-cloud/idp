@@ -12,7 +12,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/OJILab-dev/idp/cmd/idpctl/internal/cli"
+	"github.com/ojilab-cloud/idp/cmd/idpctl/internal/cli"
 )
 
 func main() {

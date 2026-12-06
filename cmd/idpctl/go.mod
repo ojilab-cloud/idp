@@ -1,4 +1,4 @@
-module github.com/OJILab-dev/idp/cmd/idpctl
+module github.com/ojilab-cloud/idp/cmd/idpctl
 
 go 1.27.3
 

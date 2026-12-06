@@ -49,6 +49,16 @@ Cloudflare Workers の無料枠と D1 だけで動く、パスキー専用の最
 検証用の Cloudflare アカウントに `workers_dev` のモードでデプロイしてあり、動いています。
 RP のサンプルからのパスキーによるサインインと、RP-Initiated Logout によるサインアウトを、端から端まで確かめました。
 
+## idpctl のインストール
+
+Go の環境で、次のコマンドを実行します。
+
+```sh
+go install github.com/ojilab-cloud/idp/cmd/idpctl@latest
+```
+
+GitHub 組織の改名に伴い、Go モジュールのパスを `github.com/OJILab-dev/idp/cmd/idpctl` から `github.com/ojilab-cloud/idp/cmd/idpctl` に変更しました。旧パスで取得していた場合は、インストール手順やスクリプトのパスも変更してください。
+
 ## ドキュメント
 
 | ドキュメント | 内容 |

@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/OJILab-dev/idp/cmd/idpctl/internal/testpki"
+	"github.com/ojilab-cloud/idp/cmd/idpctl/internal/testpki"
 )
 
 // Example shows an HTTPS round trip: the client presents no certificate and
