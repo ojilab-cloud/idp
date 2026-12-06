@@ -25,7 +25,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/OJILab-dev/idp/cmd/idpctl/internal/transport"
+	"github.com/ojilab-cloud/idp/cmd/idpctl/internal/transport"
 )
 
 type signedRequest struct {

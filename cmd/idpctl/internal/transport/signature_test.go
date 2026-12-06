@@ -18,8 +18,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OJILab-dev/idp/cmd/idpctl/internal/testpki"
-	"github.com/OJILab-dev/idp/cmd/idpctl/internal/transport"
+	"github.com/ojilab-cloud/idp/cmd/idpctl/internal/testpki"
+	"github.com/ojilab-cloud/idp/cmd/idpctl/internal/transport"
 )
 
 // signatureHeader matches the Signature value idpctl sends: the fixed label and one byte sequence.

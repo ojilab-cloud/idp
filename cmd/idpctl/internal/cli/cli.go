@@ -25,8 +25,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/OJILab-dev/idp/cmd/idpctl/internal/adminapi"
-	"github.com/OJILab-dev/idp/cmd/idpctl/internal/transport"
+	"github.com/ojilab-cloud/idp/cmd/idpctl/internal/adminapi"
+	"github.com/ojilab-cloud/idp/cmd/idpctl/internal/transport"
 )
 
 // EnvHost is the environment variable that supplies the default for --host.

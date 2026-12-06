@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/OJILab-dev/idp/cmd/idpctl/internal/adminapi"
+	"github.com/ojilab-cloud/idp/cmd/idpctl/internal/adminapi"
 )
 
 // postLogoutRedirectURIRules is the admin API's post-logout redirect URI

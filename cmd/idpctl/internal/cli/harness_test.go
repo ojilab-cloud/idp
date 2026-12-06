@@ -21,9 +21,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OJILab-dev/idp/cmd/idpctl/internal/cli"
-	"github.com/OJILab-dev/idp/cmd/idpctl/internal/testpki"
-	"github.com/OJILab-dev/idp/cmd/idpctl/internal/transport"
+	"github.com/ojilab-cloud/idp/cmd/idpctl/internal/cli"
+	"github.com/ojilab-cloud/idp/cmd/idpctl/internal/testpki"
+	"github.com/ojilab-cloud/idp/cmd/idpctl/internal/transport"
 )
 
 const (

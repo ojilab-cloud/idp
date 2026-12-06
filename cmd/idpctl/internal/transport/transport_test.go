@@ -17,8 +17,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/OJILab-dev/idp/cmd/idpctl/internal/testpki"
-	"github.com/OJILab-dev/idp/cmd/idpctl/internal/transport"
+	"github.com/ojilab-cloud/idp/cmd/idpctl/internal/testpki"
+	"github.com/ojilab-cloud/idp/cmd/idpctl/internal/transport"
 )
 
 func discardLogger() *slog.Logger {

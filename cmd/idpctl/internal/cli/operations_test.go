@@ -9,7 +9,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/OJILab-dev/idp/cmd/idpctl/internal/cli"
+	"github.com/ojilab-cloud/idp/cmd/idpctl/internal/cli"
 )
 
 var idempotencyKeyShape = regexp.MustCompile(`^[A-Za-z0-9_-]{43}$`)

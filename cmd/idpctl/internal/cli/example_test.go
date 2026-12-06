@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/OJILab-dev/idp/cmd/idpctl/internal/cli"
-	"github.com/OJILab-dev/idp/cmd/idpctl/internal/testpki"
+	"github.com/ojilab-cloud/idp/cmd/idpctl/internal/cli"
+	"github.com/ojilab-cloud/idp/cmd/idpctl/internal/testpki"
 )
 
 // exampleServer starts a throwaway HTTPS admin API that answers every
