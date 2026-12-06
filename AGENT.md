@@ -79,6 +79,8 @@ OP_ENVIRONMENT_ID='<environment-id>' \
 ./setup-1password-integration.sh --check
 ```
 
+script は organization secret `OP_INTEGRATION_KEY` の公開範囲と同名 repository secret がないことを確認し、2 つの ID だけを repository variables に登録します。secret の読み取り・登録・削除は行いません。同名の repository secret や Environment secret は org secret を上書きするので作成しません。デプロイが 2 つ以上ある場合は、2 つの ID だけをデプロイごとの GitHub Environment の変数に置きます（[runbook](docs/deployment/runbook.md#ci-のデプロイの一度だけの準備)参照）。
+
 1Password Service Account と `OP_SERVICE_ACCOUNT_TOKEN` を追加してはいけません。
 このリポジトリは Organization 共通の Workload Identity Provider と GitHub OIDC を使います（[docs/deployment/secret.md](docs/deployment/secret.md) 参照）。
 

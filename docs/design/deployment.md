@@ -140,7 +140,7 @@
 - 依存の取得は `pnpm install --frozen-lockfile --ignore-scripts` で行う。ビルドは依存のスクリプトを必要としない（`pnpm-workspace.yaml` もどのスクリプトも許していない）。
 - 残るリスク：`id-token: write` は job の全体に付き、依存の取得を含むすべての step が、この job の GitHub の OIDC トークンを要求できる（Takumi Guard と 1Password の認証の両方が同じ job で要るので、分けられない）。1Password の交換には、読み込みの step にだけ渡す秘密の連携の鍵（`OP_INTEGRATION_KEY`）も要るので、OIDC トークンだけでは 1Password Environment を読めない。残るのは、依存の取得のときの悪意のある依存が、この job の OIDC トークンを、同じ条件を信頼するほかのサービスに使うことと、デプロイの step の中で `cf build` が動かす Vite のビルド（依存のコード）がデプロイ用のトークンを見られること。どちらも、ロックファイルの固定と Takumi Guard で依存を絞ることで抑える。
 - 前のビルドの成果物（`apps/*/.cloudflare`）は Git が無視するので、作業ツリーの確認では見えない。`scripts/deploy.sh` はビルドの前にこれを消し、デプロイするものが必ずその実行でビルドしたものになるようにする。
-- 1Password の Workload ID、Environment ID、連携の鍵（`OP_WORKLOAD_ID`、`OP_ENVIRONMENT_ID`、`OP_INTEGRATION_KEY`）は、同じ名前の GitHub Environment の変数と secret がリポジトリのものより優先される。デプロイが 2 つ以上あるときは、デプロイごとの GitHub Environment に置き、それぞれのデプロイが自分の 1Password Environment だけを読むようにする。
+- 1Password の Workload ID と Environment ID（`OP_WORKLOAD_ID`、`OP_ENVIRONMENT_ID`）は、デプロイが 1 つなら repository variables に、2 つ以上ならデプロイごとの GitHub Environment の変数に置く。GitHub Environment の変数が repository variables より優先され、それぞれのデプロイが自分の 1Password Environment だけを読む。連携の鍵 `OP_INTEGRATION_KEY` は organization secret（visibility `all`）で共通に管理し、repository secret や Environment secret に複製しない。同名の secret は org secret を上書きし、古いキーで認証が失敗する原因になる（[1Password Environments と GitHub Actions](../deployment/secret.md)参照）。
 - 手元からのデプロイ（`scripts/deploy.sh` を `--ci` なしで動かす）は、作業ツリーに変更がなく、HEAD がその場で取得した `origin/main` と同じときだけ動く。デプロイのメッセージに HEAD を記録するので、レビューされていないコミットや、ビルドしたものと違うコミットの名前を残さないため。比べる main は、明示した refspec で取得し直したもので、リモートの取得の設定が狭められていても古い値と比べない。手元の実行の表示には、xtrace でアカウント ID が出る（隠すのは CI の記録だけ）。
 
 **PR の `terraform plan` の認証情報（例外）**

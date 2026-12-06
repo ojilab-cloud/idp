@@ -63,10 +63,36 @@ read_variable() {
     --jq ".[] | select(.name == \"$variable_name\") | .value"
 }
 
-has_secret() {
-  secret_name=$1
-  gh secret list --repo "$repository" --json name \
-    --jq ".[] | select(.name == \"$secret_name\") | .name" | grep -qx "$secret_name"
+verify_integration_key() {
+  repository_secrets=$(gh secret list --repo "$repository" --json name) ||
+    fail "cannot list repository secrets: $repository"
+  secret_names=$(printf '%s\n' "$repository_secrets" | jq -r '.[].name') ||
+    fail "invalid repository secrets response"
+  if printf '%s\n' "$secret_names" | grep -qx OP_INTEGRATION_KEY; then
+    fail "repository secret OP_INTEGRATION_KEY overrides the organization secret; remove it with: gh secret delete OP_INTEGRATION_KEY --repo $repository"
+  fi
+
+  organization_secret=$(gh api orgs/ojilab-cloud/actions/secrets/OP_INTEGRATION_KEY) ||
+    fail "organization secret OP_INTEGRATION_KEY is missing or inaccessible; ask an organization administrator to check it"
+  visibility=$(printf '%s\n' "$organization_secret" | jq -r .visibility)
+  case "$visibility" in
+    all)
+      ;;
+    private)
+      repository_visibility=$(gh repo view "$repository" --json isPrivate --jq .isPrivate)
+      [ "$repository_visibility" = true ] || fail "organization secret OP_INTEGRATION_KEY is only available to private repositories"
+      ;;
+    selected)
+      selected_repositories=$(gh api --paginate --slurp orgs/ojilab-cloud/actions/secrets/OP_INTEGRATION_KEY/repositories) ||
+        fail "cannot list selected repositories for organization secret OP_INTEGRATION_KEY"
+      printf '%s\n' "$selected_repositories" | jq -e --arg repository "$repository" \
+        'any(.[].repositories[]; .full_name == $repository)' >/dev/null ||
+        fail "organization secret OP_INTEGRATION_KEY is not available to $repository"
+      ;;
+    *)
+      fail "unknown organization secret visibility: $visibility"
+      ;;
+  esac
 }
 
 verify_configuration() {
@@ -75,7 +101,6 @@ verify_configuration() {
 
   [ -n "$actual_workload_id" ] || fail "missing repository variable: OP_WORKLOAD_ID"
   [ -n "$actual_environment_id" ] || fail "missing repository variable: OP_ENVIRONMENT_ID"
-  has_secret OP_INTEGRATION_KEY || fail "missing repository secret: OP_INTEGRATION_KEY"
 
   if [ -n "${OP_WORKLOAD_ID-}" ]; then
     [ "$actual_workload_id" = "$OP_WORKLOAD_ID" ] || fail "OP_WORKLOAD_ID differs"
@@ -85,19 +110,15 @@ verify_configuration() {
   fi
 }
 
+verify_integration_key
+
 if [ "$mode" = apply ]; then
-  require_command op
   [ -n "${OP_WORKLOAD_ID-}" ] || fail "OP_WORKLOAD_ID is required"
   [ -n "${OP_ENVIRONMENT_ID-}" ] || fail "OP_ENVIRONMENT_ID is required"
 
   note "Configuring 1Password integration for $repository"
   gh variable set OP_WORKLOAD_ID --repo "$repository" --body "$OP_WORKLOAD_ID"
   gh variable set OP_ENVIRONMENT_ID --repo "$repository" --body "$OP_ENVIRONMENT_ID"
-  integration_key=$(op read 'op://github-organization/OP_INTEGRATION_KEY/password' \
-    --account ojilab.1password.com)
-  [ -n "$integration_key" ] || fail "1Password returned an empty Integration Key"
-  printf '%s' "$integration_key" | gh secret set OP_INTEGRATION_KEY --repo "$repository"
-  unset integration_key
 fi
 
 verify_configuration

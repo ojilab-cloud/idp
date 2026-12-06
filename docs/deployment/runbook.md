@@ -80,7 +80,7 @@
    - `TERRAFORM_CLOUDFLARE_API_TOKEN`：Terraform 用の API トークン
    - `R2_ACCESS_KEY_ID` と `R2_SECRET_ACCESS_KEY`：state のバケットの R2 の認証情報
 4. その Environment に GitHub Actions の destination を作り、このリポジトリ、workflow の名前 `Deploy`（`.github/workflows/deploy.yml` の先頭の `name:`。ファイルのパスではない）、ブランチ `main`、手順 2 の GitHub Environment に限る（OIDC の信頼の条件。[1Password Environments と GitHub Actions](secret.md)）。
-5. デプロイが 1 つなら、`setup-1password-integration.sh` で `OP_WORKLOAD_ID`、`OP_ENVIRONMENT_ID`、`OP_INTEGRATION_KEY` をリポジトリに登録する。デプロイが 2 つ以上なら、デプロイごとの値を、手順 2 の GitHub Environment の変数と secret として同じ名前で置く（GitHub Environment のものがリポジトリのものより優先される）。
+5. organization secret `OP_INTEGRATION_KEY`（visibility `all`）を参照でき、同名の repository secret や Environment secret がないことを確認する。Integration Key は org 共通なので複製しない。デプロイが 1 つなら、`setup-1password-integration.sh` で `OP_WORKLOAD_ID` と `OP_ENVIRONMENT_ID` だけを repository variables に登録する。デプロイが 2 つ以上なら、この 2 つの ID を、手順 2 のデプロイごとの GitHub Environment の変数として同じ名前で置く（GitHub Environment の変数が repository variables より優先される）。
 6. 段階 5 の直前に、リポジトリの変数 `IDP_DEPLOYMENT` にデプロイの名前を足す（空白で区切って並べる）。手動の起動も `IDP_DEPLOYMENT` にあるデプロイしか選べない。足した後の main への push からは、そのデプロイも動く。段階 5 と 5b の間に main へマージすると、署名鍵がないので外からの確認で失敗する（デプロイそのものは済み、Worker は要求を拒否するだけ）ので、その間はマージしない。
 
 ## 未確認のこと
@@ -98,6 +98,6 @@
 - 新しい Worker の `workers.dev` のルートが有効になるまでの時間が、いつも外からの確認の待ち（約 2 分）に収まること、その間の 404 がいつも `text/plain` であること（一度だけ観測した。`custom_domain` のホストで同じことが起きるかも確かめていない）
 - 1Password の `load-secrets-action` が、Workload Identity と `export-env: false` で、Environment の変数を変数と同じ名前の step の出力として出すこと（Terraform とデプロイの step が、役割の名前の出力を道具の読む名前に写す）
 - `pnpm install --ignore-scripts` の後の `cf build` が、Takumi Runner でも成功すること（手元では Vite plugin 自身のビルドで確かめた）
-- GitHub Environment の変数と secret（`OP_WORKLOAD_ID`、`OP_ENVIRONMENT_ID`、`OP_INTEGRATION_KEY`）が、デプロイが 2 つ以上のときに、リポジトリのものより優先されること
+- GitHub Environment の変数（`OP_WORKLOAD_ID`、`OP_ENVIRONMENT_ID`）が、デプロイが 2 つ以上のときに repository variables より優先され、連携の鍵は共通の organization secret `OP_INTEGRATION_KEY` から参照されること
 - Takumi Runner に、`curl` 8.3 以降、`git`、`openssl` があること（`jq` と Terraform は mise が入れる）
 - Worker Secret（署名鍵）が、`cf deploy --prebuilt` の後も残ること（段階 5b の後のデプロイ）
