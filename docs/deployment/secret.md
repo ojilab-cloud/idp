@@ -1,5 +1,7 @@
 # 1Password EnvironmentsとGitHub Actions
 
+基盤の規約の正本は [ojilab-internal の secret 規約](https://github.com/ojilab-cloud/ojilab-internal/blob/main/docs/conventions/secret.md) と [workflow 契約](https://github.com/ojilab-cloud/ojilab-internal/blob/main/.github/workflows/AGENTS.md) にあり、この文書は IdP 向けの手順です。これらの基盤の文書は組織内向けで、閲覧には権限が必要です。
+
 ## セキュリティ境界
 
 OJILabのCloudflare CDでは、1Passwordの**Credential Broker**が提供するGitHub Actions integrationを使います。
@@ -28,13 +30,13 @@ break-glass credentialはEnvironmentへ登録せず、通常のCDから到達で
 | GitHub Environment | `<environment>` |
 | GitHub repository variable | `OP_WORKLOAD_ID` |
 | GitHub repository variable | `OP_ENVIRONMENT_ID` |
-| GitHub repository secret | `OP_INTEGRATION_KEY` |
+| GitHub organization secret | `OP_INTEGRATION_KEY`（visibility `all`） |
 
 例:
 
 ```text
-1Password Environment: cloudflare-zero-trust-prod
-GitHub repository: ojilab-cloud/cloudflare-zero-trust
+1Password Environment: sebastian-prod
+GitHub repository: ojilab-cloud/sebastian
 GitHub Environment: production
 ```
 
@@ -71,8 +73,9 @@ Environmentには対象workflowが必要とする値だけを登録します。
 
 Organization管理者が一度だけ行う操作:
 
-1. 1PasswordでWorkload Identity Provider `OJILab GitHub Actions`を作成する。
-2. 発行されたIntegration KeyをVault `github-organization`のItem `OP_INTEGRATION_KEY`へ保存する。
+1. 1Password の GitHub integration `GitHub(ojilab-cloud)` と Workload Identity Provider `OJILab GitHub Actions` を設定する。
+2. Integration Key を、org の Integration Key を保管する Vault の専用 item へ保存する。具体的な保管先は組織内向けの secret 規約で確認する。旧 integration のキーは使わない。
+3. GitHub organization secret `OP_INTEGRATION_KEY` に登録し、visibility を `all` にする（ojilab-cloud では登録済み）。
 
 stackごとに行う操作:
 
@@ -90,8 +93,11 @@ OP_ENVIRONMENT_ID='<environment-id>' \
 ./setup-1password-integration.sh
 ```
 
-このscriptは2つのIDをrepository variablesへ登録し、VaultのIntegration Keyを値を表示せずrepository secretへ渡します。
-GitHub Freeのprivate repositoryでも一貫して参照できるよう、これら3つはGitHub Environmentではなくrepository levelへ置きます。
+この script は org secret の存在と対象 repository への公開範囲、同名 repository secret がないことを確認してから、2 つの ID を repository variables へ登録します。1Password の値の読み取りや secret の登録・削除は行いません。`--check` でも同じ secret 確認と ID の検証を行います。org secret の metadata を読む権限が必要です。visibility が `selected` の場合は対象 repository の選択も確認します。
+
+`OP_INTEGRATION_KEY` を repository secret として作成してはいけません。同名の repository secret は org secret より優先され、古いキーで CD が失敗する原因になります。見つかった場合は、管理者が org secret の設定を確認してから `gh secret delete OP_INTEGRATION_KEY --repo ojilab-cloud/idp` で削除します。Environment secret にも同名のキーを複製しません。
+
+Organization は GitHub Team を利用しており、private repository でも org secret と GitHub Environment を使えます。IdP のデプロイが 2 つ以上ある場合は、Workload ID と Environment ID だけをデプロイごとの GitHub Environment の変数に置きます（[runbook](runbook.md#ci-のデプロイの一度だけの準備)参照）。Integration Key はデプロイ数によらず org secret を使います。
 
 ## Workflowでの参照
 
@@ -118,7 +124,7 @@ pull requestのvalidation jobにはOIDC権限も1Password credentialも渡しま
 旧GitHub Secretsを先に削除してはいけません。
 
 1. Environmentとdestinationを作成する。
-2. repository variablesとIntegration Keyを設定する。
+2. org secret の公開範囲と同名 repository secret がないことを確認し、Workload ID と Environment ID の変数を設定する。
 3. workflowへ1Password stepを追加し、旧Secretsの直接参照を外す。
 4. `workflow_dispatch`で1Password読み込みと実際のdeployが成功することを確認する。
 5. planやdeploy結果に意図しない変更がないことを確認する。
@@ -134,8 +140,8 @@ Workload ID、Environment ID、workflowは変更不要です。
 Integration Keyが漏洩した場合:
 
 1. 1PasswordでOrganization共通ProviderのIntegration Keyをrotationする。
-2. Vault `github-organization`のItemを更新する。
-3. 接続する各repositoryの`OP_INTEGRATION_KEY`を置換する。
+2. org の Integration Key を保管している Vault の専用 item を更新する。
+3. organization secret `OP_INTEGRATION_KEY` を置換する。repository secret や Environment secret は作成しない。
 4. 1Passwordのusage reportとaudit logでアクセス履歴を確認する。
 5. destination条件を再確認し、必要ならEnvironment内のcredentialもrotationする。
 

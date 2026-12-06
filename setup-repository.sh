@@ -173,7 +173,7 @@ if [ "$visibility" = public ]; then
   fi
   verify_public_ruleset || fail "public ruleset verification failed"
 else
-  note "Private repository on GitHub Free: repository ruleset and Merge Queue are not applied"
+  note "Private repository: this script only applies rulesets and Merge Queue settings to public repositories"
 fi
 
 if [ "$mode" = apply ]; then

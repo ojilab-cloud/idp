@@ -55,7 +55,7 @@ jobs:
 
 Bot ID は secret ではなく、Shisho Cloud の bot を識別する公開値です。
 `ojilab-cloud` では `BT01M0MFTWGD1BQ2CKEPG92G53Y3` を workflow に直接記述します。
-GitHub Free では private repository から Organization variable を参照できないため、`${{ vars.SHISHO_CICD_SENSOR_BOT_ID }}` へ置き換えてはいけません。
+Organization は GitHub Team を利用しています。Bot ID は公開値として workflow に直接記述する運用を維持します。
 Bot ID を repository secret や repository variable として複製する必要もありません。
 
 Shisho Cloud の認証 Action と cicd-sensor Action は別のサービスです。
@@ -82,7 +82,9 @@ job 分割が外部要件として必須になった場合は、外部 secret st
 production deploy jobはGitHub Environment `production`を指定し、job-level permission `id-token: write`を付与します。
 1PasswordのGitHub Actions destinationは、対象repository、workflow path、`main` branch、GitHub Environment `production`へ限定します。
 
-認証にはrepository variables `OP_WORKLOAD_ID`と`OP_ENVIRONMENT_ID`、repository secret `OP_INTEGRATION_KEY`を使います。
+基盤の規約の正本は [ojilab-internal の workflow 契約](https://github.com/ojilab-cloud/ojilab-internal/blob/main/.github/workflows/AGENTS.md) と [secret 規約](https://github.com/ojilab-cloud/ojilab-internal/blob/main/docs/conventions/secret.md) にあります。アプリ repository の認証には repository variables `OP_WORKLOAD_ID` と `OP_ENVIRONMENT_ID`、organization secret `OP_INTEGRATION_KEY`（visibility `all`）を使います。
+同名の repository secret は org secret を上書きするため作成しません。Environment secret にも複製しません。
+Integration は `GitHub(ojilab-cloud)` を使います。キーは org の Integration Key を保管している Vault の専用 item に置き、具体的な保管先は組織内向けの secret 規約で確認します。公開 repository には内部の Vault 名や item 名を書きません。
 `OP_SERVICE_ACCOUNT_TOKEN`とSecret Reference URIを使うService Account方式へ戻してはいけません。
 
 ```yaml
