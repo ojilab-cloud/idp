@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   check:
-    runs-on: takumi-runner
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Checkout
@@ -21,15 +21,17 @@ jobs:
         with:
           persist-credentials: false
 
+      # Anonymous Guard keeps PR validation free of OIDC credentials.
       - name: Enable Takumi Guard for npm
         uses: flatt-security/setup-takumi-guard-npm@6d4182745c1e474c35a023573c2612c085be45a4 # v1.2.0
-        with:
-          bot-id: BT01M0MFTWGD1BQ2CKEPG92G53Y3
 
       - name: Install Node.js and pnpm pinned in mise.toml
         uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3.6.3
         with:
           install_args: node pnpm
+
+      - name: Workflow isolation checks
+        run: node --test scripts/test/workflows.test.mjs
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -38,7 +40,7 @@ jobs:
         run: pnpm run check
 
   idpctl:
-    runs-on: takumi-runner
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Checkout
@@ -60,7 +62,7 @@ jobs:
         run: mise run idpctl:check
 
   infra:
-    runs-on: takumi-runner
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Checkout
@@ -110,7 +112,7 @@ jobs:
         run: scripts/test/rp-sample.test.sh
 
   e2e:
-    runs-on: takumi-runner
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Checkout
@@ -118,10 +120,9 @@ jobs:
         with:
           persist-credentials: false
 
+      # Anonymous Guard keeps PR validation free of OIDC credentials.
       - name: Enable Takumi Guard for npm
         uses: flatt-security/setup-takumi-guard-npm@6d4182745c1e474c35a023573c2612c085be45a4 # v1.2.0
-        with:
-          bot-id: BT01M0MFTWGD1BQ2CKEPG92G53Y3
 
       - name: Install Node.js and pnpm pinned in mise.toml
         uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3.6.3

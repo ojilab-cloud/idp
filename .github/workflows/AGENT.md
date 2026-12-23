@@ -4,13 +4,9 @@
 
 ## Runner の選択
 
-KVM を必要としない job は `runs-on: takumi-runner` を使用します。
+Public リポジトリの PR と merge queue の検証 job は GitHub-hosted `ubuntu-24.04` を使用します。`ci.yml` の job 名と既存の検証を維持し、OIDC、secret、sensor を追加しません。Guard は bot-id を指定しない匿名モードで使用します。
 
-`/dev/kvm` を必要とする E2E job は Takumi Runner で実行できません。
-この job は GitHub-hosted `ubuntu-24.04` を使用し、Shisho Cloud 認証と cicd-sensor を同じ job の先頭に置きます。
-
-Public リポジトリで Takumi Runner を使うには、GitHub Organization の runner group で `Allow public repositories` が有効でなければなりません。
-job が `queued` のまま進まない場合は、workflow の再実行より先に runner group 設定を確認してください。
+`sensor-pilot.yml` は通常の CI とは別の手動検証です。`deploy.yml` はこの pilot の対象外で、runner と認証方式も変更していません。
 
 ## Takumi Guard
 
@@ -22,44 +18,26 @@ Cargo、APT、依存取得を行わない job に、対応しない Guard Action
 Guard の Action が設定した registry や proxy の環境変数を、後続の script で固定値に上書きしてはいけません。
 既存値を保つ必要がある場合は、`${VARIABLE:-default}` の形で fallback だけを指定してください。
 
-## KVM E2E の fallback
+## main 限定の cicd-sensor pilot
 
-KVM E2E job は次の順序を保ちます。
-sensor を checkout より前に起動すると、後続 workload の全体を観測できます。
+`sensor-pilot.yml` は `ojilab-cloud/idp` の `main` に対する `workflow_dispatch` だけを実行します。専用 Environment は `cicd-sensor`、job 権限は `contents: read` と `id-token: write` に限定します。既存 CI の Terraform format check だけを再利用し、provider の取得、Terraform init、テスト、デプロイは実行しません。
 
-```yaml
-jobs:
-  e2e:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - id: auth
-        name: Authenticate to Shisho Cloud
-        uses: flatt-security/shisho-cloud-action@9b68d33503ebf75d7c285d489b288f96ef3df758 # v1.1.0
-        with:
-          bot-id: BT01M0MFTWGD1BQ2CKEPG92G53Y3
-          export-token: true
-          expires-in-minutes: 60
+先頭で Shisho Cloud Action v1.2.0 を使ってキーレス認証し、直後に sensor Action v0.0.42 と agent v0.0.50 を起動します。両 Action は pinact で SHA 固定します。`export-token: true` で masked step output を取得し、同じ job の sensor の `manager-token` だけに渡します。shishoctl へのログインや token の環境変数への export は行いません。job の timeout は 10 分、token の有効期限は post 処理の余裕を含めて 25 分です。
 
-      - name: Start ci-cd sensor
-        uses: cicd-sensor/cicd-sensor-action@a803a7bc1890f85d3f2feb7c29b74b5c730da6c2 # v0.0.37
-        with:
-          manager-url: https://manager.cicdsensor.cloud.shisho.dev
-          manager-token: ${{ steps.auth.outputs.token }}
+Manager は公式の `https://manager.cicdsensor.cloud.shisho.dev` を指定します。Manager モードでは repository の `.cicd-sensor/` を読み込まないため、standalone 用 config は追加しません。HTML、debug、attestation の upload は明示的に無効にします。sensor は checkout より前に起動し、checkout は `persist-credentials: false` にします。
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-```
+### 実行前の準備と確認
 
-Bot ID は secret ではなく、Shisho Cloud の bot を識別する公開値です。
-`ojilab-cloud` では `BT01M0MFTWGD1BQ2CKEPG92G53Y3` を workflow に直接記述します。
-Organization は GitHub Team を利用しています。Bot ID は公開値として workflow に直接記述する運用を維持します。
-Bot ID を repository secret や repository variable として複製する必要もありません。
+運用者は次を確認してから pilot を手動実行します。workflow を追加しただけでは、これらの外部設定は作成されません。
 
-Shisho Cloud の認証 Action と cicd-sensor Action は別のサービスです。
-workflow が認証 Action の step output を sensor Action に渡して両者を接続します。
+- GitHub Environment `cicd-sensor` を作成し、deployment branch policy を `main` のみに限定します。必要に応じて承認者も設定します。デプロイ用の secret は置きません。
+- 専用の Shisho Cloud bot に「Takumi Runnerトレース送信者」だけを付与します。Guard bot や設定管理用 bot は再利用しません。
+- bot の信頼条件を Organization `ojilab-cloud`、repository `idp`、subject `repo:ojilab-cloud/idp:environment:cicd-sensor` に限定します。公式手順に従い audience は空欄にします。他サービスがこの subject を信頼しないことも確認します。
+- Environment variable `TAKUMI_SENSOR_BOT_ID` に専用 bot の公開 ID を登録します。長期 token や API key は使いません。
+- agent v0.0.50 の release が immutable であることを確認します。Action は agent を download しますが checksum を検証しないため、Action の SHA 固定だけで binary の完全性を保証したとは扱いません。
+- sensor は root で動作し、Manager token は job 実行中に runner user が読める一時ファイルに保存されます。OIDC も同じ job の全 step が利用できるため、未レビューの依存コードや追加の処理を pilot に入れません。
+
+実行後は sensor の ready と post 処理だけでなく、Takumi コンソールで該当 run/job の trace 受信も確認します。agent の終了や job の成功だけでは Manager への到達を保証しません。
 
 ## OIDC token の job 境界
 
@@ -144,9 +122,10 @@ GITHUB_TOKEN="$(gh auth token)" mise run actions:check
 
 ## 検証
 
-workflow を変更したら、少なくとも次を実行します。
+workflow を変更したら、少なくとも次を実行します。`workflows.test.mjs` は pilot の main 制限、token の用途、upload 無効化、PR 側の権限と既存検証の維持を検査します。
 
 ```sh
+node --test scripts/test/workflows.test.mjs
 GITHUB_TOKEN="$(gh auth token)" mise run actions:check
 actionlint -ignore 'label "takumi-runner" is unknown' .github/workflows/*.yml .github/workflows/*.yaml
 ```
