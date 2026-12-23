@@ -1,0 +1,53 @@
+name: Sensor pilot
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sensor-pilot
+  cancel-in-progress: false
+
+jobs:
+  terraform-fmt:
+    if: github.repository == 'ojilab-cloud/idp' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: cicd-sensor
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - id: auth
+        name: Authenticate to Shisho Cloud for trace delivery
+        uses: flatt-security/shisho-cloud-action@85917b87b9344f2d6de761ac2c8ef4433775bcf3 # v1.2.0
+        with:
+          bot-id: ${{ vars.TAKUMI_SENSOR_BOT_ID }}
+          export-token: true
+          expires-in-minutes: 25
+
+      - name: Start cicd-sensor (Takumi Manager)
+        uses: cicd-sensor/cicd-sensor-action@a3012dd223e148a4d941e5fe456d275c9127746c # v0.0.42
+        with:
+          cicd-sensor-version: v0.0.50
+          manager-url: https://manager.cicdsensor.cloud.shisho.dev
+          manager-token: ${{ steps.auth.outputs.token }}
+          enable-html-report: false
+          enable-debug: false
+          enable-attestation-artifact: false
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Reuse CI's offline formatting check only: no init, providers, or deployment.
+      - name: Install Terraform pinned in mise.toml
+        uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3.6.3
+        with:
+          install_args: terraform
+
+      - name: terraform fmt
+        run: terraform -chdir=infra fmt -check -recursive -diff
